@@ -1,9 +1,19 @@
 // Calculations for the DCFG status page. Only what visitors and members use; the admin panel is internal and watched by the live checks. Used by check.mjs (every 5 minutes on GitHub) and by index.html. No build step.
+// Each part counts as working when all its addresses answer. Pages of the website are stored copies and stay up when the
+// backend is down, so parts that need the backend also check a backend address. Small answers only: this runs every 5 minutes.
+const SITE = "https://www.dcfg.net";
+const BACKEND = "https://squid-app-jy6a7.ondigitalocean.app";
+// Until /health is released (backend pull request 104), the published schedule shows that the backend reaches its database:
+// it answers 500 when the database fails. Afterwards use `${BACKEND}/health` (or https://api.dcfg.net/health).
+const DATABASE = `${BACKEND}/api/conference-schedules`;
 export const SERVICES = [
-  { name: "Website", detail: "www.dcfg.net", url: "https://www.dcfg.net/" },
-  { name: "Member search and registration", detail: "Find a facilitator, join, renew, conference registration", // Until /health is released (backend pull request 104), this public address proves that the backend reaches its database:
-  // it answers 500 when the database fails. Afterwards use https://squid-app-jy6a7.ondigitalocean.app/health (or api.dcfg.net/health).
-  url: "https://squid-app-jy6a7.ondigitalocean.app/api/conference-schedules" },
+  { name: "Website", detail: "Home page and information pages", urls: [`${SITE}/`] },
+  { name: "Find a facilitator", detail: "Member search and map", urls: [`${SITE}/find-facilitators`, `${BACKEND}/facilitators/map-pins`] },
+  { name: "Membership", detail: "Join and renew", urls: [`${SITE}/join`, DATABASE] },
+  { name: "Conference registration", detail: "Registration and schedule", urls: [`${SITE}/conference/registration`, DATABASE] },
+  { name: "Donations", detail: "Donate page", urls: [`${SITE}/donate`] },
+  { name: "Member sign-in", detail: "Sign-in page", urls: [`${SITE}/login`] },
+  { name: "Blog, podcasts and stories", detail: "Articles from the DCFG blog", urls: ["https://sandybrown-mongoose-544121.hostingersite.com/wp-json/wp/v2/posts?per_page=1&_fields=id"] },
 ];
 export const KEEP_DAYS = 90;
 

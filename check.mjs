@@ -1,4 +1,4 @@
-// Checks the DCFG website and member search, and adds the results to status.json.
+// Checks each part of the DCFG website (status.js lists them) and adds the results to status.json.
 // Runs every 5 minutes on GitHub (.github/workflows/check.yml): node check.mjs status.json
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -19,10 +19,13 @@ export const checkOne = async (url, fetchFn = fetch, { slowMs = 5000, limitMs = 
   return "down";
 };
 
+/** A part is down when one of its addresses is down, slow when one is slow. */
+export const combine = (results) => (results.includes("down") ? "down" : results.includes("slow") ? "slow" : "up");
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const file = process.argv[2] || "status.json";
   const saved = await readFile(file, "utf8").then(JSON.parse, () => undefined);
-  const results = Object.fromEntries(await Promise.all(SERVICES.map(async (s) => [s.name, await checkOne(s.url)])));
+  const results = Object.fromEntries(await Promise.all(SERVICES.map(async (s) => [s.name, combine(await Promise.all(s.urls.map((url) => checkOne(url))))])));
   await writeFile(file, JSON.stringify(record(saved, results)));
   for (const [name, result] of Object.entries(results)) console.log(`${name}: ${result}`);
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { dayState, durationText, emptyDays, overall, record, view } from "../status.js";
 
 const at = (iso) => new Date(iso);
-const results = (website, search) => ({ Website: website, "Member search and registration": search });
+const results = (website, search) => ({ Website: website, "Find a facilitator": search });
 
 test("a day is working, slow or down by its share of good checks, and unknown without checks", () => {
   assert.deepEqual([100, 99.6, 99, 90, null, undefined, NaN].map((r) => dayState(r)), ["up", "up", "minor", "down", "none", "none", "none"]);
@@ -22,23 +22,24 @@ test("each check is counted per day, and an outage opens and closes an incident"
   data = record(data, results("up", "down"), at("2026-12-17T09:05:00Z"));
   data = record(data, results("up", "down"), at("2026-12-17T09:10:00Z"));
   data = record(data, results("up", "up"), at("2026-12-17T10:35:00Z"));
-  assert.deepEqual(data.services["Member search and registration"].days["2026-12-17"], { checks: 4, up: 2, slow: 0 });
-  assert.deepEqual(data.incidents, [{ service: "Member search and registration", start: "2026-12-17T09:05:00.000Z", end: "2026-12-17T10:35:00.000Z" }]);
+  assert.deepEqual(data.services["Find a facilitator"].days["2026-12-17"], { checks: 4, up: 2, slow: 0 });
+  assert.deepEqual(data.incidents, [{ service: "Find a facilitator", start: "2026-12-17T09:05:00.000Z", end: "2026-12-17T10:35:00.000Z" }]);
 
   const page = view(data, at("2026-12-18T12:00:00Z"), 3);
-  const search = page.services.find((s) => s.name === "Member search and registration");
+  const search = page.services.find((s) => s.name === "Find a facilitator");
   assert.equal(search.state, "up");
   assert.deepEqual(search.days.map((d) => d.state), ["none", "down", "none"]);
   assert.equal(search.uptime, 50);
-  assert.deepEqual(page.incidents, [{ date: "2026-12-17", time: "09:05 UTC", title: "Member search and registration was down", text: "Down for 1 h 30 min, then working again." }]);
+  assert.deepEqual(page.incidents, [{ date: "2026-12-17", time: "09:05 UTC", title: "Find a facilitator was down", text: "Down for 1 h 30 min, then working again." }]);
 });
 
 test("an outage still going on says so, and the page names the worst state", () => {
   const data = record(record(undefined, results("up", "up")), results("down", "slow"), at("2026-12-18T11:50:00Z"));
   const page = view(data, at("2026-12-18T12:00:00Z"), 3);
   assert.equal(page.overall, "down");
-  assert.equal(page.services.find((s) => s.name === "Member search and registration").state, "minor");
-  assert.deepEqual(page.services.map((s) => s.name), ["Website", "Member search and registration"], "the internal admin panel is not shown");
+  assert.equal(page.services.find((s) => s.name === "Find a facilitator").state, "minor");
+  assert.deepEqual(page.services.map((s) => s.name), ["Website", "Find a facilitator", "Membership", "Conference registration", "Donations", "Member sign-in", "Blog, podcasts and stories"], "the internal admin panel is not shown");
+  assert.equal(page.services.find((s) => s.name === "Donations").state, "none", "a part without checks says so");
   assert.equal(page.incidents[0].text, "Down since 11:50 UTC. We are working on it.");
 });
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkOne } from "../check.mjs";
+import { checkOne, combine } from "../check.mjs";
 
 const quick = { waitMs: 0 };
 const answers = (...list) => { let i = 0; return async () => { const next = list[i++]; if (next instanceof Error) throw next; return next; }; };
@@ -26,4 +26,10 @@ test("no answer within the limit counts as down", async () => {
     signal.addEventListener("abort", () => { clearTimeout(open); reject(signal.reason); });
   });
   assert.equal(await checkOne("https://x.test", never, { ...quick, limitMs: 20 }), "down");
+});
+
+test("a part is down when one of its addresses is down, and slow when one is slow", () => {
+  assert.equal(combine(["up", "up"]), "up");
+  assert.equal(combine(["up", "slow"]), "slow");
+  assert.equal(combine(["slow", "down"]), "down");
 });
