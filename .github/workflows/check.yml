@@ -1,0 +1,38 @@
+# Every 5 minutes: checks the website and member search, and saves the result on the branch "data".
+# The page (index.html, on GitHub Pages from the main branch) reads that file, so Pages does not rebuild for each check.
+name: Check DCFG
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the saved checks
+        run: |
+          git fetch -q --depth=1 origin data && git show FETCH_HEAD:status.json > status.json || echo "First run, no saved checks yet"
+      - name: Check now
+        run: node check.mjs status.json
+      - name: Save the checks
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          # One commit, replaced each time, so the repository does not grow.
+          mkdir -p "$RUNNER_TEMP/data" && cp status.json "$RUNNER_TEMP/data/" && cd "$RUNNER_TEMP/data"
+          git init -q -b data && git add status.json
+          git -c user.name="DCFG status" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Latest checks"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+  test:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test

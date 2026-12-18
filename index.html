@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DCFG system status</title>
+<meta name="description" content="Live status of the Drum Circle Facilitators Guild website, member search and registration.">
+<!-- Where the checks are saved: the data branch of this repository. -->
+<meta name="status-data" content="https://raw.githubusercontent.com/shashanksingh008/dcfg-status/data/status.json">
+<link rel="icon" href="logo.png">
+<style>
+  /* DCFG colours, from the website (app/utils/pallete.js) */
+  :root { --purple:#261858; --purple2:#2A3580; --orange:#FF7E0B; --cream:#FFF7EF; --ink:#191919; --grey:#566064; --line:#ECE6F5;
+          --up:#16A34A; --minor:#F5A524; --down:#DC2527; --none:#D9D4E3; }
+  * { box-sizing:border-box }
+  body { margin:0; font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--cream) }
+  header { background:var(--purple); border-bottom:4px solid var(--orange) }
+  .wrap { max-width:860px; margin:0 auto; padding:0 20px }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; height:76px }
+  .brand { display:flex; align-items:center; gap:12px; color:#fff; text-decoration:none; font-weight:700; font-size:17px }
+  .brand img { width:44px; height:44px }
+  .brand small { display:block; font-weight:400; font-size:12px; color:#E1CFFF }
+  .sub { color:#fff; border:1px solid rgba(255,255,255,.5); border-radius:999px; padding:8px 16px; font-size:14px; text-decoration:none }
+  .sub:hover { background:var(--orange); border-color:var(--orange) }
+  .note { color:var(--grey); font-size:13px; margin:10px 2px 0 }
+  .again { margin-left:auto; background:var(--orange); color:#fff; border:0; border-radius:999px; padding:9px 16px; font-size:14px; font-weight:700; cursor:pointer }
+  .again:disabled { opacity:.6; cursor:wait }
+  .banner { margin:32px 0 28px; border-radius:14px; padding:22px 24px; color:#fff; display:flex; align-items:center; gap:14px; font-size:21px; font-weight:700 }
+  .banner.up { background:var(--up) } .banner.minor { background:var(--minor); color:#2b1a00 } .banner.down { background:var(--down) }
+  .banner h1 { font-size:inherit; margin:0 }
+  .banner .dot { width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.25); display:grid; place-items:center; font-size:17px }
+  .banner span.when { margin-left:auto; font-size:13px; font-weight:400; opacity:.9 }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden }
+  .cardhead { display:flex; justify-content:space-between; padding:14px 22px; border-bottom:1px solid var(--line); font-size:13px; color:var(--grey) }
+  .svc { padding:18px 22px; border-bottom:1px solid var(--line) } .svc:last-child { border-bottom:0 }
+  .svc .top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px }
+  .svc .name { font-weight:700; font-size:16px; color:var(--purple) }
+  .svc .name small { display:block; font-weight:400; font-size:13px; color:var(--grey); margin-top:2px }
+  .state { font-size:14px; font-weight:700 } .state.up { color:var(--up) } .state.minor { color:#B26A00 } .state.down { color:var(--down) }
+  .bars { display:flex; gap:2px; height:34px }
+  .bars i { flex:1; border-radius:2px; background:var(--up); position:relative; cursor:default }
+  .bars i.minor { background:var(--minor) } .bars i.down { background:var(--down) } .bars i.none { background:var(--none) }
+  .bars i:hover { opacity:.7 }
+  .bars i:hover::after { content:attr(data-tip); position:absolute; bottom:42px; left:50%; transform:translateX(-50%); background:var(--purple); color:#fff;
+                         font-size:12px; white-space:pre; padding:7px 10px; border-radius:8px; z-index:5; font-style:normal; line-height:1.4 }
+  .scale { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12px; color:var(--grey); margin-top:7px }
+  .scale hr { flex:1; border:0; border-top:1px solid var(--line) }
+  h2 { color:var(--purple); font-size:20px; margin:40px 0 14px }
+  .day { border-bottom:1px solid var(--line); padding:16px 0 } .day:last-child { border-bottom:0 }
+  .day .date { font-weight:700; font-size:15px; color:var(--ink); margin-bottom:6px }
+  .quiet { color:var(--grey); font-size:14px }
+  .inc { margin-top:8px } .inc b { color:var(--down) } .inc b.ok { color:var(--orange) }
+  .inc p { margin:4px 0 0; font-size:14px; color:var(--ink); line-height:1.45 } .inc .t { font-size:12px; color:var(--grey) }
+  .legend { display:flex; gap:16px; font-size:12px; color:var(--grey); margin:12px 2px 0 }
+  .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; background:var(--c) }
+  footer { text-align:center; color:var(--grey); font-size:13px; padding:40px 0 50px } footer a { color:var(--orange) }
+  @media (max-width:600px) { .bars i:nth-child(-n+60) { display:none } .banner { font-size:18px } .banner span.when { display:none } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="https://www.dcfg.net"><img src="logo-white.png" alt="DCFG"><span>Drum Circle Facilitators Guild<small>System status</small></span></a>
+  <a class="sub" href="https://www.dcfg.net">Back to dcfg.net</a>
+</div></header>
+<main class="wrap">
+  <div class="banner" id="banner" role="status" aria-live="polite"><span class="dot">…</span><h1>Checking…</h1></div>
+  <div class="card">
+    <div class="cardhead"><span>Uptime over the last 90 days</span><span id="updated"></span></div>
+    <div id="services"></div>
+  </div>
+  <div class="legend"><span style="--c:var(--up)">Working</span><span style="--c:var(--minor)">Slow or partly working</span><span style="--c:var(--down)">Down</span><span style="--c:var(--none)">No data</span></div>
+  <p class="note" id="note" hidden></p>
+  <h2>Past incidents</h2>
+  <div class="card" style="padding:4px 22px" id="history"></div>
+</main>
+<footer>Checked every 5 minutes from outside DCFG's servers. Questions? <a href="mailto:contact@dcfg.net">contact@dcfg.net</a></footer>
+<script type="module">
+import { emptyDays, view } from "./status.js";
+
+const WORDS = { up: "Operational", minor: "Degraded", down: "Outage", none: "No data yet" };
+const BANNER = { up: ["✓", "All systems operational"], minor: ["!", "Some systems are slow"], down: ["!", "Some systems are down"] };
+const fmt = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const el = (tag, props = {}, ...children) => {
+  const { data, ...rest } = props;
+  const node = Object.assign(document.createElement(tag), rest);
+  Object.assign(node.dataset, data);
+  node.append(...children);
+  return node;
+};
+// ?data=<address> shows other saved checks, for trying the page out.
+const source = new URLSearchParams(location.search).get("data") || document.querySelector('meta[name="status-data"]').content;
+
+function render(page) {
+  const [icon, words] = BANNER[page.overall];
+  const banner = document.getElementById("banner");
+  banner.className = `banner ${page.overall}`;
+  banner.replaceChildren(el("span", { className: "dot", textContent: icon }), el("h1", { textContent: words }));
+  const age = page.updated ? (Date.now() - Date.parse(page.updated)) / 60000 : null;
+  document.getElementById("updated").textContent = page.updated ? `Last check ${new Date(page.updated).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : "";
+  const note = document.getElementById("note");
+  note.hidden = !(age == null || age > 20);
+  note.textContent = age == null ? "No checks saved yet." : `The last check was ${Math.round(age)} minutes ago, so this page may be out of date.`;
+
+  document.getElementById("services").replaceChildren(...page.services.map((s) => el("div", { className: "svc", data: { testid: "service" } },
+    el("div", { className: "top" }, el("div", { className: "name" }, s.name, el("small", { textContent: s.detail })), el("div", { className: `state ${s.state}`, textContent: WORDS[s.state] })),
+    el("div", { className: "bars", ariaHidden: "true" }, ...s.days.map((d) => el("i", { className: d.state, data: { tip: `${fmt(d.date)}\n${d.state === "none" ? "No data" : WORDS[d.state]}` } }))),
+    el("div", { className: "scale" }, el("span", { textContent: "90 days ago" }), el("hr"), el("span", { textContent: s.uptime == null ? "No history yet" : `${s.uptime.toFixed(2)}% uptime` }), el("hr"), el("span", { textContent: "Today" })))));
+
+  document.getElementById("history").replaceChildren(...emptyDays(new Date(), 7).reverse().map(({ date }) => {
+    const list = page.incidents.filter((x) => x.date === date);
+    return el("div", { className: "day" }, el("div", { className: "date", textContent: fmt(date) }),
+      ...(list.length ? list.map((x) => el("div", { className: "inc" }, el("b", { textContent: x.title }), el("p", {}, x.text, el("div", { className: "t", textContent: x.time }))))
+        : [el("div", { className: "quiet", textContent: "No incidents reported." })]));
+  }));
+}
+
+async function run() {
+  const data = await fetch(`${source}${source.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+  render(view(data));
+}
+run();
+setInterval(run, 60000);
+</script>
+</body>
+</html>
