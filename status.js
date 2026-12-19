@@ -3,9 +3,8 @@
 // backend is down, so parts that need the backend also check a backend address. Small answers only: this runs every 5 minutes.
 const SITE = "https://www.dcfg.net";
 const BACKEND = "https://squid-app-jy6a7.ondigitalocean.app";
-// Until /health is released (backend pull request 104), the published schedule shows that the backend reaches its database:
-// it answers 500 when the database fails. Afterwards use `${BACKEND}/health` (or https://api.dcfg.net/health).
-const DATABASE = `${BACKEND}/api/conference-schedules`;
+// The backend's health address answers 200 only when it reaches its database (released 19 Dec 2026, backend PR 104).
+const DATABASE = `${BACKEND}/health`;
 export const SERVICES = [
   { name: "Website", detail: "Home page and information pages", urls: [`${SITE}/`] },
   { name: "Find a facilitator", detail: "Member search and map", urls: [`${SITE}/find-facilitators`, `${BACKEND}/facilitators/map-pins`] },
